@@ -1,0 +1,19 @@
+Name: Jane Doe
+Email: jane.doe@example.com
+Phone: 987-654-3210
+Location: San Francisco, CA
+
+SKILLS
+Python, JavaScript, TypeScript, FastAPI, React, PostgreSQL, Docker, AWS
+
+EXPERIENCE
+
+Senior Backend Engineer | Acme Corp | 2021 - Present
+- Led development of microservices architecture
+- Improved API performance by 40%
+- Mentored junior engineers
+
+Backend Engineer | TechCorp | 2018 - 2021
+- Built REST APIs with Python and FastAPI
+- Implemented database optimization strategies
+- Collaborated with frontend team on API contracts

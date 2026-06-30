@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidate Transformer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --bg: #f5f8ff;
+      --surface: #ffffff;
+      --surface-soft: #eef4ff;
+      --border: #dbe9ff;
+      --text: #102a43;
+      --muted: #627d98;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --success: #15803d;
+      --warning: #d97706;
+      --shadow: 0 24px 52px rgba(15, 23, 42, 0.08);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --transition: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    body.dark {
+      background: #020617;
+      color: #e2e8f0;
+    }
+
+    .page-shell {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 32px 48px; /* desktop default horizontal padding */
+      box-sizing: border-box;
+    }
+
+    /* Responsive horizontal padding to keep consistent gutters */
+    @media (max-width: 1080px) {
+      .page-shell {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page-shell {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px 24px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: #eff6ff;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    .brand-copy strong {
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-copy span {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      flex: 1;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .nav-links a {
+      position: relative;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 700;
+      padding: 10px 0;
+      transition: color var(--transition);
+      font-size: 0.95rem;
+    }
+
+    .nav-links a.active,
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    .nav-links a.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .icon-button {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform var(--transition), border-color var(--transition);
+    }
+
+    .icon-button:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 28px;
+      margin-top: 30px;
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: #eef6ff;
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-size: clamp(3rem, 4vw, 4.4rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.8;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 22px;
+      min-height: 52px;
+      border-radius: 16px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--transition), background var(--transition);
+    }
+
+    .button-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #ffffff;
+      box-shadow: 0 18px 36px rgba(37, 99, 235, 0.18);
+    }
+
+    .button-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+    }
+
+    .workflow-card {
+      display: grid;
+      gap: 18px;
+      padding: 26px;
+      border-radius: 24px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .workflow-step {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e8efff;
+    }
+
+    .workflow-step:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .workflow-badge {
+      width: 50px;
+      height: 50px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: #eff6ff;
+      border: 1px solid var(--border);
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .workflow-step strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 1rem;
+    }
+
+    .workflow-step span {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .section {
+      margin-top: 32px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .section-header {
+      display: grid;
+      gap: 8px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 1.05;
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 760px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .upload-card,
+    .panel,
+    .summary-card,
+    .tab-content {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.06);
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+
+    .upload-card:hover,
+    .panel:hover,
+    .summary-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
+
+    .upload-card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .upload-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .upload-dropzone {
+      margin-top: 22px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 24px;
+      border-radius: 22px;
+      border: 1px dashed var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      text-align: center;
+      transition: border-color var(--transition), background var(--transition);
+      cursor: pointer;
+    }
+
+    .upload-dropzone.dragover {
+      background: #eff6ff;
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .upload-dropzone svg {
+      width: 44px;
+      height: 44px;
+      color: var(--accent);
+    }
+
+    .upload-dropzone strong {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .upload-dropzone span {
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .upload-label input {
+      display: none;
+    }
+
+    .file-info {
+      margin-top: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .input-field {
+      width: 100%;
+      min-height: 56px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 16px 18px;
+      font-size: 0.95rem;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08);
+    }
+
+    .process-shell {
+      display: grid;
+      place-items: center;
+      padding: 24px 0 0;
+    }
+
+    .process-button {
+      width: min(320px, 100%);
+    }
+
+    .process-button button {
+      width: 100%;
+      min-height: 56px;
+      border-radius: 18px;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+      transition: transform var(--transition), background var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .process-button button:hover {
+      transform: translateY(-1px);
+      background: var(--accent-dark);
+    }
+
+    .process-button button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .tab-button {
+      border-radius: 18px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--muted);
+      padding: 16px 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+      text-align: left;
+    }
+
+    .tab-button:hover {
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .tab-button.active {
+      background: #ffffff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-content {
+      min-height: 280px;
+      padding-bottom: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .summary-card {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .summary-card h4 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .summary-value {
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .summary-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+
+    .summary-list li {
+      display: grid;
+      gap: 6px;
+    }
+
+    .skills-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+      align-items: flex-start;
+    }
+
+    .skills-card {
+      gap: 8px;
+      padding-top: 0px;
+    }
+
+    .skill-pill,
+    .source-badge,
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .progress-card {
+      display: grid;
+      gap: 20px;
+    }
+
+    .progress-ring {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .progress-ring strong {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .progress-ring span {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .score-row {
+      display: grid;
+      gap: 18px;
+    }
+
+    .score-item {
+      display: grid;
+      gap: 10px;
+    }
+
+    .score-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .json-shell {
+      display: grid;
+      gap: 18px;
+    }
+
+    .json-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .json-viewer {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 20px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      min-height: 320px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      min-width: 240px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.2);
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 1080px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+
+      .grid-3,
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        justify-content: center;
+      }
+
+      .nav-links {
+        width: 100%;
+        justify-content: space-around;
+      }
+
+      .hero-copy h1 {
+        font-size: 2.6rem;
+      }
+
+      .upload-card,
+      .panel,
+      .summary-card,
+      .tab-content {
+        padding: 20px;
+      }
+
+      .tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">CT</div>
+        <div class="brand-copy">
+          <strong>Candidate Transformer</strong>
+          <span>Enterprise candidate intelligence</span>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#upload">Upload</a>
+        <a href="#results">Results</a>
+      </nav>
+      <div class="top-actions">
+        <button class="icon-button" id="themeToggle" type="button" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2"></path><path d="M12 19v2"></path><path d="M4.22 4.22l1.42 1.42"></path><path d="M18.36 18.36l1.42 1.42"></path><path d="M1 12h2"></path><path d="M21 12h2"></path><path d="M4.22 19.78l1.42-1.42"></path><path d="M18.36 5.64l1.42-1.42"></path><circle cx="12" cy="12" r="5"></circle></svg>
+        </button>
+        <button class="icon-button" type="button" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12c0 4.4 2.9 8.2 6.8 9.5.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.4-3.4-1.4-.5-1.3-1.2-1.6-1.2-1.6-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.7.4-1.1.7-1.4-2.3-.2-4.7-1.2-4.7-5.3 0-1.2.5-2.1 1.2-2.9-.1-.2-.5-1.3.1-2.7 0 0 1-.3 3.3 1.2.9-.3 1.8-.5 2.7-.5s1.8.2 2.7.5c2.3-1.6 3.3-1.2 3.3-1.2.6 1.4.2 2.5.1 2.7.7.8 1.2 1.8 1.2 2.9 0 4.1-2.4 5-4.7 5.3.4.3.7 1 .7 2v3c0 .3.2.6.7.5C19.1 20.2 22 16.4 22 12c0-5.5-4.5-10-10-10z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" id="overview">
+      <div class="hero-copy">
+        <span class="eyebrow">Enterprise candidate intelligence</span>
+        <h1>Candidate Data Transformer</h1>
+        <p>Merge recruiter CSV, resume text, and GitHub signals into a polished candidate profile with confidence scoring and issue detection.</p>
+        <div class="hero-actions">
+          <button class="button button-primary" id="scrollToUpload">Process Candidate</button>
+          <button class="button button-secondary" type="button">View docs</button>
+        </div>
+      </div>
+      <article class="workflow-card" aria-label="Workflow overview">
+        <div class="workflow-step">
+          <div class="workflow-badge">CSV</div>
+          <div><strong>Recruiter data</strong><span>Structured candidate fields</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="workflow-badge">TXT</div>
+          <div><strong>Resume parse</strong><span>Experience, skills and contacts</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="workflow-badge">GH</div>
+          <div><strong>GitHub</strong><span>Public technical signals</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="workflow-badge">ME</div>
+          <div><strong>Merge engine</strong><span>Canonical profile output</span></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section" id="upload">
+      <div class="section-header">
+        <h2>Upload candidate sources</h2>
+        <p>Use your recruiter CSV, optional resume, and optional GitHub username to generate a clean candidate profile.</p>
+      </div>
+      <div class="grid-3">
+        <article class="upload-card">
+          <h3>Recruiter CSV</h3>
+          <p>Upload a candidate export from your recruiting system.</p>
+          <label class="upload-dropzone" id="csvDropzone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h10"></path><path d="M12 12v4"></path><path d="M16 8l-4-4-4 4"></path><path d="M16 2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"></path></svg>
+            <strong>Drop CSV file here</strong>
+            <span>or browse to select one</span>
+            <span class="file-info" id="csvFilename">No file selected</span>
+            <span class="upload-label"><input type="file" id="csvInput" accept=".csv" /><span>Upload CSV</span></span>
+          </label>
+        </article>
+        <article class="upload-card">
+          <h3>Resume</h3>
+          <p>Upload a resume PDF or TXT for contact extraction.</p>
+          <label class="upload-dropzone" id="resumeDropzone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M16 13H8"></path><path d="M16 17H8"></path><path d="M10 9H8"></path></svg>
+            <strong>Drop resume file here</strong>
+            <span>PDF or TXT supported</span>
+            <span class="file-info" id="resumeFilename">No file selected</span>
+            <span class="upload-label"><input type="file" id="resumeInput" accept=".pdf,.txt" /><span>Upload Resume</span></span>
+          </label>
+        </article>
+        <article class="upload-card">
+          <h3>GitHub username</h3>
+          <p>Optionally enrich the profile with a public GitHub handle.</p>
+          <input id="githubInput" class="input-field" type="text" placeholder="GitHub username or profile URL" autocomplete="off" />
+          <span class="file-info">Optional</span>
+        </article>
+      </div>
+      <div class="process-shell">
+        <div class="process-button"><button id="processButton" type="button"><span class="spinner" id="processSpinner" style="display:none;"></span><span id="processButtonText">Process Candidate</span></button></div>
+      </div>
+    </section>
+
+    <section class="section" id="results">
+      <div class="section-header">
+        <h2>Results</h2>
+        <p>Inspect the parsed profile, confidence scores, source provenance, and raw JSON output.</p>
+      </div>
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="Result tabs">
+          <button class="tab-button active" data-tab="summary" type="button">Candidate Summary</button>
+          <button class="tab-button" data-tab="confidence" type="button">Confidence Scores</button>
+          <button class="tab-button" data-tab="provenance" type="button">Provenance</button>
+          <button class="tab-button" data-tab="json" type="button">Raw JSON</button>
+        </div>
+        <div class="tab-content" id="tabSummary">
+          <div class="summary-grid">
+            <article class="summary-card">
+              <h4>Profile details</h4>
+              <div><span class="summary-label">Name</span><div class="summary-value" id="resultName">—</div></div>
+              <div><span class="summary-label">Location</span><div class="summary-value" id="resultLocation">—</div></div>
+              <div><span class="summary-label">Phone</span><div class="summary-value" id="resultPhone">—</div></div>
+              <div><span class="summary-label">Email</span><div class="summary-value" id="resultEmail">—</div></div>
+            </article>
+            <article class="summary-card skills-card">
+              <h4>Skills</h4>
+              <div class="skills-list" id="resultSkills"><span class="skill-pill">No skills yet</span></div>
+            </article>
+            <article class="summary-card">
+              <h4>Experience</h4>
+              <ul class="summary-list" id="resultExperience"><li class="summary-value">No experience data loaded.</li></ul>
+            </article>
+            <article class="summary-card">
+              <h4>Education</h4>
+              <ul class="summary-list" id="resultEducation"><li class="summary-value">No education data loaded.</li></ul>
+            </article>
+            <article class="summary-card">
+              <h4>Data quality</h4>
+              <div><span class="summary-label">Missing fields</span><div class="summary-value" id="resultMissing">None</div></div>
+              <div><span class="summary-label">Issues</span><div class="summary-value" id="resultIssues">None</div></div>
+            </article>
+          </div>
+        </div>
+        <div class="tab-content" id="tabConfidence" style="display:none;">
+          <div class="progress-card">
+            <div class="progress-ring">
+              <div><strong id="overallConfidence">0%</strong><span>Overall confidence score</span></div>
+              <div class="pill" id="confidenceLevel">Medium</div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="overallFill" style="width: 0%;"></div></div>
+            <div class="score-row">
+              <div class="score-item"><div class="score-meta"><span>CSV Confidence</span><strong id="scoreCsv">0%</strong></div><div class="progress-bar"><div class="progress-fill" id="csvFill" style="width: 0%;"></div></div></div>
+              <div class="score-item"><div class="score-meta"><span>Resume Confidence</span><strong id="scoreResume">0%</strong></div><div class="progress-bar"><div class="progress-fill" id="resumeFill" style="width: 0%;"></div></div></div>
+              <div class="score-item"><div class="score-meta"><span>GitHub Confidence</span><strong id="scoreGithub">0%</strong></div><div class="progress-bar"><div class="progress-fill" id="githubFill" style="width: 0%;"></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-content" id="tabProvenance" style="display:none;">
+          <div class="badge-list" id="provenanceBadges"><span class="source-badge">Uploaded data</span></div>
+          <ul class="summary-list" id="provenanceDetails" style="margin-top:24px;"><li class="summary-value">Profile source details will appear after processing.</li></ul>
+        </div>
+        <div class="tab-content" id="tabJson" style="display:none;">
+          <div class="json-shell">
+            <div class="json-actions"><button class="button button-secondary" type="button" id="copyJson">Copy JSON</button><button class="button button-secondary" type="button" id="downloadJson">Download JSON</button><button class="button button-secondary" type="button" id="downloadPdf">Download PDF</button></div>
+            <pre class="json-viewer" id="jsonViewer">{
+  "message": "No data yet. Process a candidate to display JSON output."
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast">Copied to clipboard</div>
+  <script>
+    const csvInput = document.getElementById('csvInput');
+    const resumeInput = document.getElementById('resumeInput');
+    const csvDropzone = document.getElementById('csvDropzone');
+    const resumeDropzone = document.getElementById('resumeDropzone');
+    const csvFilename = document.getElementById('csvFilename');
+    const resumeFilename = document.getElementById('resumeFilename');
+    const githubInput = document.getElementById('githubInput');
+    const processButton = document.getElementById('processButton');
+    const processSpinner = document.getElementById('processSpinner');
+    const processButtonText = document.getElementById('processButtonText');
+    const themeToggle = document.getElementById('themeToggle');
+    const toast = document.getElementById('toast');
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabPanels = document.querySelectorAll('.tab-content');
+    const resultName = document.getElementById('resultName');
+    const resultLocation = document.getElementById('resultLocation');
+    const resultPhone = document.getElementById('resultPhone');
+    const resultEmail = document.getElementById('resultEmail');
+    const resultSkills = document.getElementById('resultSkills');
+    const resultExperience = document.getElementById('resultExperience');
+    const resultEducation = document.getElementById('resultEducation');
+    const resultMissing = document.getElementById('resultMissing');
+    const resultIssues = document.getElementById('resultIssues');
+    const overallConfidence = document.getElementById('overallConfidence');
+    const overallFill = document.getElementById('overallFill');
+    const confidenceLevel = document.getElementById('confidenceLevel');
+    const scoreCsv = document.getElementById('scoreCsv');
+    const scoreResume = document.getElementById('scoreResume');
+    const scoreGithub = document.getElementById('scoreGithub');
+    const csvFill = document.getElementById('csvFill');
+    const resumeFill = document.getElementById('resumeFill');
+    const githubFill = document.getElementById('githubFill');
+    const provenanceBadges = document.getElementById('provenanceBadges');
+    const provenanceDetails = document.getElementById('provenanceDetails');
+    const jsonViewer = document.getElementById('jsonViewer');
+    const copyJson = document.getElementById('copyJson');
+    const downloadJson = document.getElementById('downloadJson');
+    const downloadPdf = document.getElementById('downloadPdf');
+    const scrollToUpload = document.getElementById('scrollToUpload');
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function setFileName(element, file) {
+      element.textContent = file ? file.name : 'No file selected';
+    }
+
+    function handleFileInput(input, filenameElement) {
+      const file = input.files[0];
+      setFileName(filenameElement, file);
+    }
+
+    csvInput.addEventListener('change', () => handleFileInput(csvInput, csvFilename));
+    resumeInput.addEventListener('change', () => handleFileInput(resumeInput, resumeFilename));
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      csvDropzone.addEventListener(eventName, preventDefaults, false);
+      resumeDropzone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      csvDropzone.addEventListener(eventName, () => csvDropzone.classList.add('dragover'));
+      resumeDropzone.addEventListener(eventName, () => resumeDropzone.classList.add('dragover'));
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      csvDropzone.addEventListener(eventName, () => csvDropzone.classList.remove('dragover'));
+      resumeDropzone.addEventListener(eventName, () => resumeDropzone.classList.remove('dragover'));
+    });
+
+    csvDropzone.addEventListener('drop', event => {
+      const file = event.dataTransfer.files[0];
+      if (file && file.type.includes('csv')) {
+        csvInput.files = event.dataTransfer.files;
+        setFileName(csvFilename, file);
+      }
+    });
+
+    resumeDropzone.addEventListener('drop', event => {
+      const file = event.dataTransfer.files[0];
+      if (file) {
+        resumeInput.files = event.dataTransfer.files;
+        setFileName(resumeFilename, file);
+      }
+    });
+
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      themeToggle.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+    });
+
+    tabButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        tabButtons.forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+        const target = button.dataset.tab;
+        tabPanels.forEach(panel => {
+          panel.style.display = panel.id === 'tab' + target.charAt(0).toUpperCase() + target.slice(1) ? 'block' : 'none';
+        });
+      });
+    });
+
+    function populateProfile(data) {
+      resultName.textContent = data.full_name || data.name || '—';
+      resultLocation.textContent = data.location || '—';
+      resultPhone.textContent = data.phone || '—';
+      resultEmail.textContent = Array.isArray(data.emails) && data.emails.length ? data.emails[0] : '—';
+
+      function sanitizeSkill(value) {
+        return String(value).trim().replace(/^['"\[\]]+|['"\[\]]+$/g, '');
+      }
+
+      resultSkills.innerHTML = '';
+      if (Array.isArray(data.skills) && data.skills.length) {
+        data.skills.forEach(skill => {
+          const pill = document.createElement('span');
+          pill.className = 'skill-pill';
+          pill.textContent = sanitizeSkill(skill);
+          resultSkills.appendChild(pill);
+        });
+      } else {
+        resultSkills.innerHTML = '<span class="skill-pill">No skills yet</span>';
+      }
+
+      resultExperience.innerHTML = '';
+      if (Array.isArray(data.experience) && data.experience.length) {
+        data.experience.forEach(item => {
+          const li = document.createElement('li');
+          const title =
+            item.title ||
+            item.role ||
+            item.position ||
+            (item.public_repository_count != null
+              ? `Public repos: ${item.public_repository_count}`
+              : item.company) ||
+            'Experience';
+          const subtitleParts = [];
+          if (item.company) subtitleParts.push(item.company);
+          if (item.source) subtitleParts.push(item.source.toUpperCase());
+          if (item.duration) subtitleParts.push(item.duration);
+          const subtitle = subtitleParts.join(' • ');
+          li.innerHTML = `<div class="summary-value">${title}</div><div class="summary-label">${subtitle}</div>`;
+          resultExperience.appendChild(li);
+        });
+      } else {
+        resultExperience.innerHTML = '<li class="summary-value">No experience data loaded.</li>';
+      }
+
+      resultEducation.innerHTML = '';
+      if (Array.isArray(data.education) && data.education.length) {
+        data.education.forEach(item => {
+          const li = document.createElement('li');
+          li.innerHTML = `<div class="summary-value">${item.degree || item.institution || 'Education'}</div><div class="summary-label">${item.institution || ''}</div>`;
+          resultEducation.appendChild(li);
+        });
+      } else {
+        resultEducation.innerHTML = '<li class="summary-value">No education data loaded.</li>';
+      }
+
+      console.log('populateProfile received data:', data);
+
+      function getSourceConfidence(valueKey) {
+        const rawValue = data[valueKey] ?? data.confidence_score?.[valueKey];
+        const numericValue = Number(rawValue);
+        if (Number.isFinite(numericValue)) {
+          return numericValue;
+        }
+
+        const sourceNames = {
+          recruiter_csv: 'csv',
+          csv: 'csv',
+          resume: 'resume',
+          github: 'github',
+        };
+        const sourceDefaults = {
+          csv: 0.9,
+          resume: 0.8,
+          github: 0.7,
+        };
+
+        const provenanceSources = new Set();
+        if (data.provenance && typeof data.provenance === 'object') {
+          Object.values(data.provenance).forEach(value => {
+            if (typeof value === 'string') {
+              provenanceSources.add(sourceNames[value] ?? value);
+            } else if (Array.isArray(value)) {
+              value.forEach(item => {
+                if (typeof item === 'string') {
+                  provenanceSources.add(sourceNames[item] ?? item);
+                }
+              });
+            }
+          });
+        }
+
+        return provenanceSources.has(valueKey)
+          ? sourceDefaults[valueKey] ?? 0
+          : 0;
+      }
+
+      const csvConfidence = getSourceConfidence('csv');
+      const resumeConfidence = getSourceConfidence('resume');
+      const githubConfidence = getSourceConfidence('github');
+      const overallConfidenceValue = Number(
+        data.overallConfidence ?? data.overall_confidence ?? 0
+      );
+
+      const overall = Math.round(overallConfidenceValue * 100);
+      overallConfidence.textContent = `${overall}%`;
+      overallFill.style.width = `${overall}%`;
+      confidenceLevel.textContent = data.analysis?.confidence_level ?? 'Medium';
+      scoreCsv.textContent = `${Math.round(csvConfidence * 100)}%`;
+      scoreResume.textContent = `${Math.round(resumeConfidence * 100)}%`;
+      scoreGithub.textContent = `${Math.round(githubConfidence * 100)}%`;
+      csvFill.style.width = `${Math.round(csvConfidence * 100)}%`;
+      resumeFill.style.width = `${Math.round(resumeConfidence * 100)}%`;
+      githubFill.style.width = `${Math.round(githubConfidence * 100)}%`;
+
+      const sources = Array.isArray(data.analysis?.sources_used) && data.analysis.sources_used.length ? data.analysis.sources_used : ['uploaded data'];
+      provenanceBadges.innerHTML = sources.map(source => `<span class="source-badge">${source.toUpperCase()}</span>`).join('');
+      provenanceDetails.innerHTML = '';
+      if (data.provenance && Object.keys(data.provenance).length) {
+        Object.entries(data.provenance).forEach(([key, value]) => {
+          const labelText = key
+            .replace(/_/g, ' ')
+            .replace(/\b\w/g, char => char.toUpperCase());
+          const valueText = Array.isArray(value) ? value.join(', ') : String(value);
+          const li = document.createElement('li');
+          li.innerHTML = `<div class="summary-value">${labelText}</div><div class="summary-label">${valueText}</div>`;
+          provenanceDetails.appendChild(li);
+        });
+      } else {
+        provenanceDetails.innerHTML = '<li class="summary-value">No provenance details available.</li>';
+      }
+
+      const missingFields = Array.isArray(data.missing_fields) ? data.missing_fields : (Array.isArray(data.analysis?.missing_fields) ? data.analysis.missing_fields : []);
+      resultMissing.textContent = missingFields.length ? missingFields.join(', ') : 'None';
+
+      const issues = Array.isArray(data.issues) ? data.issues : (Array.isArray(data.analysis?.issues) ? data.analysis.issues : []);
+      resultIssues.textContent = issues.length ? issues.join(', ') : 'None';
+
+      jsonViewer.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function generatePdf() {
+      const { jsPDF } = window.jspdf || {};
+      if (!jsPDF) {
+        showToast('PDF generator unavailable.');
+        return;
+      }
+
+      const pdf = new jsPDF({ unit: 'pt', format: 'letter' });
+      const margin = 40;
+      let y = margin;
+      pdf.setFontSize(18);
+      pdf.text('Candidate Profile', margin, y);
+      y += 30;
+      pdf.setFontSize(12);
+      pdf.text(`Name: ${resultName.textContent}`, margin, y);
+      y += 18;
+      pdf.text(`Location: ${resultLocation.textContent}`, margin, y);
+      y += 18;
+      pdf.text(`Phone: ${resultPhone.textContent}`, margin, y);
+      y += 18;
+      pdf.text(`Email: ${resultEmail.textContent}`, margin, y);
+      y += 24;
+      pdf.text('Skills:', margin, y);
+      y += 18;
+      const skills = Array.from(resultSkills.querySelectorAll('.skill-pill')).map(item => item.textContent).join(', ');
+      pdf.text(skills || 'None', margin + 10, y, { maxWidth: 520 });
+      y += 30;
+      pdf.text('Missing fields:', margin, y);
+      y += 18;
+      pdf.text(resultMissing.textContent, margin + 10, y, { maxWidth: 520 });
+      y += 30;
+      pdf.text('Issues:', margin, y);
+      y += 18;
+      pdf.text(resultIssues.textContent, margin + 10, y, { maxWidth: 520 });
+      y += 30;
+      pdf.addPage();
+      pdf.setFontSize(14);
+      pdf.text('Raw JSON Output', margin, margin);
+      pdf.setFontSize(10);
+      const jsonLines = jsonViewer.textContent.split('\n');
+      jsonLines.forEach(line => {
+        if (y > 720) {
+          pdf.addPage();
+          y = margin;
+        }
+        pdf.text(line, margin, y, { maxWidth: 520 });
+        y += 14;
+      });
+      pdf.save('candidate-profile.pdf');
+    }
+
+    function updateProcessState(isLoading) {
+      processButton.disabled = isLoading;
+      processSpinner.style.display = isLoading ? 'inline-block' : 'none';
+      processButtonText.textContent = isLoading ? 'Processing...' : 'Process Candidate';
+    }
+
+    async function processProfile() {
+      const csvFile = csvInput.files[0];
+      if (!csvFile) {
+        showToast('Please upload a recruiter CSV file.');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('csv_file', csvFile);
+      if (resumeInput.files[0]) {
+        formData.append('resume_file', resumeInput.files[0]);
+      }
+      if (githubInput.value.trim()) {
+        formData.append('github_username', githubInput.value.trim());
+      }
+      updateProcessState(true);
+      try {
+        const response = await fetch('/process-candidate', { method: 'POST', body: formData });
+        const result = await response.json();
+        console.log('processProfile response status:', response.status, 'body:', result);
+        if (!response.ok) {
+          showToast(result.detail || 'Processing failed.');
+          return;
+        }
+        populateProfile(result);
+        showToast('Candidate processed successfully.');
+      } catch (error) {
+        showToast('Unable to reach the server.');
+      } finally {
+        updateProcessState(false);
+      }
+    }
+
+    copyJson.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(jsonViewer.textContent);
+        showToast('JSON copied to clipboard.');
+      } catch {
+        showToast('Copy failed.');
+      }
+    });
+
+    downloadJson.addEventListener('click', () => {
+      const blob = new Blob([jsonViewer.textContent], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'candidate-profile.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    downloadPdf.addEventListener('click', generatePdf);
+    processButton.addEventListener('click', processProfile);
+    scrollToUpload.addEventListener('click', () => document.getElementById('upload').scrollIntoView({ behavior: 'smooth' }));
+  </script>
+</body>
+</html>
